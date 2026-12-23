@@ -2,6 +2,8 @@
 
 **Author:** Leonardo Arzeno ([ORCID 0009-0006-0536-4673](https://orcid.org/0009-0006-0536-4673))  
 **Date:** December 22, 2026  
+**Zenodo Preprint (v1.0.0):** [doi:10.5281/zenodo.25547815](https://doi.org/10.5281/zenodo.25547815) (Concept DOI: [10.5281/zenodo.25547814](https://doi.org/10.5281/zenodo.25547814))  
+**GitHub Release:** [v1.0.0](https://github.com/LeonardoArzeno/upper-band-mollifier-nonvanishing-5-13/releases/tag/v1.0.0)  
 
 ## Main Result
 
