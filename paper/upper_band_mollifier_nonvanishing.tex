@@ -1,0 +1,795 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools,mathrsfs}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!70!black,citecolor=green!50!black,urlcolor=blue!70!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\mG}{\mathcal{G}}
+\newcommand{\mB}{\mathcal{B}}
+\newcommand{\mS}{\mathcal{S}}
+\newcommand{\mM}{\mathcal{M}}
+
+\title[Breaking the $5/13$-Barrier for Non-Vanishing of Dirichlet $L$-Functions]{Breaking the $5/13$-Barrier for Non-Vanishing of Dirichlet $L$-Functions Modulo a Prime via a Decoupled Upper-Band Three-Piece Mollifier}
+
+\author{Leonardo Arzeno}
+\thanks{ORCID: \texttt{0009-0006-0536-4673}. Independent Python verification (\texttt{scripts/verify\_upper\_band\_nonvanishing.py}) and Lean~4 formal algebraic certification (\texttt{lean/UpperBandNonvanishing.lean}) accompany this manuscript.}
+\date{December 22, 2026}
+
+\subjclass[2020]{Primary 11M20, 11M06; Secondary 11L05}
+\keywords{Dirichlet $L$-functions, central values, non-vanishing, unbalanced mollifier, Kloosterman sums, trace functions, Gram matrix optimization}
+
+\begin{document}
+
+\begin{abstract}
+For a large prime modulus $p$, Khan, Mili\'cevi\'c, and Ngo (\emph{Math.\ Z.}~2022, \texttt{arXiv:1911.10268}) proved that at least $\frac{5}{13} - o(1) \approx 0.38461538$ of the primitive Dirichlet characters $\chi \bmod p$ satisfy $L(\tfrac{1}{2},\chi) \neq 0$, using an unbalanced two-piece root-number-twisted mollifier $M_1(\chi) + \overline{\epsilon_\chi} M_2(\overline{\chi})$ with lengths $p^{\theta_1}$ ($\theta_1 = \frac{3}{8}-\eps$) and $p^{\theta_2}$ ($\theta_2 = \frac{1}{4}-\eps$). In~\cite{CM25} (\texttt{arXiv:2501.12526}), \v{C}ech and Matom\"aki proved that in the \emph{balanced} case no Bui-type third piece can improve on Michel--VanderKam (explaining the collapse of Pratt's averaged attempt~\cite{Pra19} after their erratum), whereas in the \emph{unbalanced} case ($\theta_2 < \theta_1$, Section~10 of~\cite{CM25}) a Bui-type third piece supported on the upper range $(p^{\theta_2}, p^{\theta_1}]$ should yield a strict improvement over $\frac{5}{13}$ \emph{provided} one can control the twisted cross-moment error term for fixed prime modulus $p$ (which had previously been estimated only on average over moduli).
+
+In this paper we resolve that fixed-modulus error-term problem unconditionally (Proposition~\ref{prop:G23-error}) by adapting the quartic Kloosterman method of~\cite{KMN22} to place both variables $(\ell, s)$ of the third piece into the long variable slot $h \equiv k n_2 \ell \overline{s} \pmod p$, preserving the exact admissible inequalities $2\theta_3+\theta_2 < 1$ and $4\theta_3+6\theta_2 < 3$ ($\theta_3 = \frac{3}{8}-2\eps$). Moreover, guided by \v{C}ech and Matom\"aki's support observation, we introduce a \emph{decoupled upper-band} third piece $\psi_{\mathrm{up}}(\chi)$ supported strictly on primes $\ell \in (p^{1/4+\eta}, p^{3/8-\eta}]$ with $s \le p^{\theta_3}/\ell$. This eliminates all variance from the inactive range $\ell \le p^{1/4}$, enforces $(\ell, s) = 1$ automatically, simplifies both the untwisted and twisted main terms, and increases the gain over $\frac{5}{13}$ relative to Bui's one-variable piece by a factor of $5.45$ for exact linear weights (and $2.59$ at the smooth variational optima). With the quadratic bell profile $f(u) = (u-\frac{1}{4})(\frac{3}{8}-u)$, every Gram-matrix entry is an exact rational number, yielding the unconditional non-vanishing proportion
+\[
+  \frac{1}{\varphi^*(p)}
+  \sideset{}{^*}\sum_{\substack{\chi \bmod p \\ L(\frac{1}{2},\chi)\neq 0}} 1
+  \;\ge\;
+  \frac{2393605}{6223013} - o(1)
+  \;=\;
+  \frac{5}{13} + \frac{1800}{80899169} - o(1)
+  \;>\; 0.3846376
+\]
+(already $\frac{82915}{215567} = \frac{5}{13} + \frac{60}{2802371} \approx 0.3846368$ with linear $P_1, P_2$).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and standing records}
+Let $p$ be a large prime and let $\chi$ range over the $\varphi^*(p) = p - 2$ primitive Dirichlet characters modulo $p$. It is widely conjectured (generalizing Chowla's conjecture for quadratic characters) that $L(\tfrac{1}{2}, \chi) \neq 0$ for every primitive $\chi \bmod p$. Unconditionally, Balasubramanian and Murty~\cite{BM92} first proved that a positive proportion ($\ge 0.04$) of central values are nonzero via the mollifier method. Since then, progress for prime moduli $p$ has followed two distinct avenues: lengthening the Dirichlet polynomial mollifier, or enriching its arithmetic shape.
+
+Iwaniec and Sarnak~\cite{IS99} established a proportion of $\frac{1}{3} - o(1)$ using a one-piece mollifier of length $p^{\theta}$ ($\theta < \frac{1}{2}$), giving $\frac{\theta}{1+\theta}$; Michel and VanderKam~\cite{MV00} obtained the same $\frac{1}{3} - o(1)$ using a symmetric root-number-twisted two-piece mollifier of lengths $p^{\theta_1}, p^{\theta_2}$ with $\theta_1 = \theta_2 < \frac{1}{4}$, giving $\frac{\theta_1+\theta_2}{1+\theta_1+\theta_2}$. Bui~\cite{Bui12} introduced a second untwisted piece
+\begin{equation}\label{eq:bui-psi}
+  \psi_{\mathrm{B}}(\chi)
+  \;:=\;
+  \frac{1}{\log p}
+  \sum_{rs \le p^{\theta_3}}
+  \frac{\Lambda(r)\,\mu(s)\,Q[rs]\,\overline{\chi}(r)\,\chi(s)}{\sqrt{rs}}
+\end{equation}
+and improved the general-modulus bound to $0.3411 - o(1)$. For prime moduli $p$, Khan and Ngo~\cite{KN16} applied the Fouvry--Kowalski--Michel~\cite{FKM14} quartic Kloosterman trace-function bound to extend the symmetric Michel--VanderKam mollifier to $\theta_1 = \theta_2 < \frac{3}{10}$, reaching $\frac{3}{8} = 0.375$. Subsequently, Khan, Mili\'cevi\'c, and Ngo~\cite{KMN22} introduced an \emph{unbalanced} two-piece mollifier
+\begin{equation}\label{eq:kmn-mollifier}
+  M_{\mathrm{KMN}}(\chi)
+  \;:=\;
+  c_1 \sum_{m \le p^{\theta_1}} \frac{\mu(m)\,P_1[m]\,\chi(m)}{\sqrt{m}}
+  \;+\;
+  c_2\,\overline{\epsilon_\chi}
+  \sum_{m \le p^{\theta_2}} \frac{\mu(m)\,P_2[m]\,\overline{\chi}(m)}{\sqrt{m}},
+\end{equation}
+where $\epsilon_\chi = \tau_\chi/\sqrt{p}$ (for even $\chi$) is the root number in the functional equation $\Lambda(s,\chi) = \epsilon_\chi \Lambda(1-s,\overline{\chi})$, and proved that the twisted cross moment~\cite[(3.4)]{KMN22} can be evaluated asymptotically whenever
+\begin{equation}\label{eq:kmn-polytope}
+  2\theta_1 + \theta_2 \;<\; 1
+  \qquad\text{and}\qquad
+  4\theta_1 + 6\theta_2 \;<\; 3.
+\end{equation}
+Taking $\theta_1 = \frac{3}{8} - \eps$ and $\theta_2 = \frac{1}{4} - \eps$ gives combined length $\theta_1 + \theta_2 = \frac{5}{8} - 2\eps$ and the standing prime-modulus record
+\[
+  \frac{\theta_1 + \theta_2}{1 + \theta_1 + \theta_2} \;=\; \frac{5}{13} \;\approx\; 0.38461538.
+\]
+For general composite moduli $q \not\equiv 2 \pmod 4$, Qin and Wu~\cite{QW25} obtained $\frac{7}{19} \approx 0.368421$, and Durkan and Pearce-Crump~\cite{DPC26} recently improved the uniform general-modulus bound to $\frac{3}{8} - o(1)$ (and $\frac{5}{13} - o(1)$ whenever the largest prime factor satisfies $P(q) \le q^{1/2}$), while $\frac{5}{13}$ remained the standing unconditional record for prime moduli. (In the untwisted one-piece setting, Bui, Pratt, Robles, and Zaharescu~\cite{BPRZ20} broke $\theta = \frac{1}{2}$ up to $\frac{51}{101}$, recently improved to $\frac{1081}{2112}$ in~\cite{Arz26b}, which yields $\frac{1081}{3193} \approx 0.33855$ for one-piece mollification.)
+
+\subsection{The \v{C}ech--Matom\"aki optimality framework and the open fixed-modulus problem}
+In~\cite{Pra19}, Pratt studied a three-piece mollifier $M_1(\chi) + \overline{\epsilon_\chi} M_2(\overline{\chi}) + \psi_{\mathrm{B}}(\chi)$ on average over moduli $q \sim Q$, where averaging allows the \emph{balanced} lengths $\theta_1 = \theta_2 = \frac{1}{2} - \eps$ and $\theta_3 < \frac{1}{2}$. As recorded in the erratum notice to~\cite{Pra19}, Kaisa Matom\"aki and Martin \v{C}ech discovered a missing scaling factor in the $N_2$ term of~\cite[Lemma~3.4]{Pra19} (namely $\theta_2/\theta_3$ in Pratt's notation, which is $\theta_3/\theta_2$ in ours); once corrected, the gain over $\frac{1}{2}$ disappears.
+
+In their subsequent systematic study of optimal mollifiers~\cite{CM25}, \v{C}ech and Matom\"aki proved a general optimality theorem (\cite[Theorem~1.3]{CM25}) showing that in the \emph{balanced} case ($\theta_1 = \theta_2$), the Michel--VanderKam mollifier is optimal in a wide class of two-piece and Bui-type mollifiers, so no gain is possible by appending a Bui piece. Crucially, however, in~\cite[Section~10]{CM25} (\emph{``The unbalanced case''}), they analyzed the unbalanced Khan--Mili\'cevi\'c--Ngo mollifier ($\theta_2 < \theta_1$, optimal weight ratio $\alpha = \theta_2/\theta_1$) and observed two key structural facts:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item For a general Bui-type third piece $N(\chi) = \sum_{ab \le p^{\theta_3}} x_{a,b}\,\overline{\chi}(a)\chi(b)/\sqrt{ab}$ ($\theta_3 < \theta_1$), the expected main-term residual against the optimal two-piece mollifier vanishes identically whenever $x_{a,b}$ is supported on $a < p^{\theta_2}$, but is \emph{strictly nonzero} when $a$ reaches into the upper band $(p^{\theta_2}, p^{\theta_3}]$ (\cite[(10.3)]{CM25}).
+\item Consequently, adding a Bui-type piece \emph{``should be useful in the unbalanced case''} \emph{if} one can evaluate the twisted cross moment $\Psi_{M_2, N}(p)$ for fixed prime $p$; as they explicitly noted in~\cite[Section~10]{CM25}, their Proposition~5.4 could not be applied directly because \emph{``the error terms there were only estimated on average over $q$''}.
+\end{enumerate}
+
+The purpose of the present paper is twofold: first, to close this open fixed-modulus error-term problem unconditionally (Proposition~\ref{prop:G23-error}) by adapting the quartic Kloosterman method of~\cite[Section~4]{KMN22} so that both variables $(\ell, s)$ of the third piece enter the long variable slot $h \equiv k n_2 \ell \overline{s} \pmod p$, leaving $m_2 \le p^{\theta_2}$ untouched in the fourth-moment slot and retaining the exact inequalities $2\theta_3 + \theta_2 < 1$ and $4\theta_3 + 6\theta_2 < 3$; and second, to capitalize directly on \v{C}ech and Matom\"aki's support observation by designing a decoupled upper-band third piece $\psi_{\mathrm{up}}(\chi)$ supported strictly on primes $\ell \in (p^{1/4+\eta}, p^{3/8-\eta}]$ with $s \le p^{\theta_3}/\ell$.
+
+\subsection{Decoupled upper-band mollifier and main results}
+To eliminate all variance from the inactive range $r \le p^{\theta_2}$ (where \v{C}ech and Matom\"aki's residual~\cite[(10.3)]{CM25} vanishes), we decouple the two variables $(\ell, s)$ and restrict $\ell$ strictly to primes in the active upper band $(p^{\theta_2+\eta}, p^{\theta_3-\eta}]$ (for an arbitrarily small fixed buffer $\eta > 0$):
+\begin{equation}\label{eq:def-psi-up}
+  \psi_{\mathrm{up}}(\chi)
+  \;:=\;
+  \frac{1}{\log p}
+  \sum_{\substack{p^{\theta_2+\eta} < \ell \le p^{\theta_3-\eta} \\ \ell \text{ prime}}}
+  \frac{(\log \ell)\,f\!\left(\frac{\log \ell}{\log p}\right)\,\overline{\chi}(\ell)}{\sqrt{\ell}}
+  \sum_{s \le p^{\theta_3}/\ell}
+  \frac{\mu(s)\,\chi(s)}{\sqrt{s}}\,
+  \frac{\log\bigl(p^{\theta_3}/(\ell s)\bigr)}{\log(p^{\theta_3}/\ell)}.
+\end{equation}
+This decoupled upper-band channel has three concrete technical advantages:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+\item \textbf{Automatic coprimality and vanishing of $N_1, N_2$:} Every prime $\ell > p^{1/4}$ satisfies $s \le p^{3/8}/\ell < p^{1/8} < \ell$, so $(\ell, s)=1$ automatically, $\ell > p^{\theta_2}$ eliminates the $m_2 = \ell$ term $N_2$ identically, and $\ell^2 > p^{1/2} > p^{3/8}$ eliminates the $s = \ell$ term $N_1$ identically.
+\item \textbf{Uniform $O_\eta((\log p)^{-1})$ asymptotics:} Because $\log(p^{\theta_3}/\ell) \ge \eta \log p$, the conductor-shifted Iwaniec--Sarnak bilinear asymptotic applies uniformly to every prime $\ell$ and every pair $(\ell_1,\ell_2)$ with no boundary singularities as $u \to \theta_3$.
+\item \textbf{Exact rational Gram matrices for the quadratic bell profile:} Taking $f(u) = (u - \frac{1}{4})(\frac{3}{8} - u)$ cancels the denominator $\frac{3}{8} - u$ in both the diagonal and off-diagonal integrals of $\mG_{33}$, yielding exact rational Gram entries with no logarithms and multiplying the gain over $\frac{5}{13}$ relative to Bui's one-variable piece~\eqref{eq:bui-psi} by $5.45\times$ for exact linear weights (and $2.59\times$ at the smooth variational optima).
+\end{enumerate}
+
+\begin{theorem}[Main Theorem: Breaking the $5/13$-barrier for prime moduli]\label{thm:main}
+Let $p$ be a sufficiently large prime. Using the three-piece decoupled upper-band mollifier
+\[
+  \psi(\chi) \;=\; M_1(\chi) \;+\; \overline{\epsilon_\chi}\,M_2(\overline{\chi}) \;+\; \psi_{\mathrm{up}}(\chi)
+\]
+with $\theta_1 = \frac{3}{8}-\eps$, $\theta_2 = \frac{1}{4}-\eps$, $\theta_3 = \frac{3}{8}-2\eps$ and quadratic bell profile $f(u) = c_3(u-\frac{1}{4})(\frac{3}{8}-u)$:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+\item With linear $P_1(x) = c_1 x$ and $P_2(x) = c_2 x$, the proportion of primitive Dirichlet characters $\chi \bmod p$ satisfying $L(\tfrac{1}{2}, \chi) \neq 0$ is at least
+\begin{equation}\label{eq:prop-3x3}
+  \frac{82915}{215567} - o(1)
+  \;=\;
+  \frac{5}{13} + \frac{60}{2802371} - o(1)
+  \;\approx\; 0.384636795 - o(1).
+\end{equation}
+\item With quadratic $P_1(x) = c_{1,1} x + c_{1,2} x^2$ and linear $P_2(x) = c_2 x$, the proportion is at least
+\begin{equation}\label{eq:prop-4x4}
+  \frac{2393605}{6223013} - o(1)
+  \;=\;
+  \frac{5}{13} + \frac{1800}{80899169} - o(1)
+  \;\approx\; 0.384637635 - o(1).
+\end{equation}
+\end{enumerate}
+The same lower bounds hold separately for even primitive characters and for odd primitive characters modulo $p$.
+\end{theorem}
+
+For completeness and direct comparison with~\cite{CM25}, we also record the explicit polynomial specialization of \v{C}ech and Matom\"aki's residual calculation~\cite[Theorem~1.3 and Section~10]{CM25} for Bui's one-variable piece~\eqref{eq:bui-psi}.
+
+\begin{proposition}[Polynomial specialization of {\cite[Theorem~1.3 and Section~10]{CM25}}]\label{prop:orthogonality}
+Let $0 < \theta_2 \le \theta_1 < \frac{1}{2}$ and $0 < \theta_3 \le \theta_1$, and let $P_1(x) = c_1 x$, $P_2(x) = c_2 x$ with $c_i = \frac{\theta_i}{1+\theta_1+\theta_2}$ ($i=1,2$). For any smooth polynomial $Q$ with $Q(0)=0$, using Bui's main-term formulas~\cite[Theorems~2.1--2.2]{Bui12} and the expected twisted cross moment~\cite[(10.3)]{CM25} (equivalently~\cite[Lemma~3.4]{Pra19} with the Matom\"aki--\v{C}ech correction extended to $\min(\theta_2,\theta_3)$), the residual linear functional of~\eqref{eq:bui-psi} satisfies
+\begin{equation}\label{eq:ortho-identity}
+  b_3[Q] - c_1 \mG_{13}[x, Q] - c_2 \mG_{23}[x, Q]
+  \;=\;
+  c_2 \int_{\min(\theta_2,\theta_3)}^{\theta_3}
+    \left(\frac{u}{\theta_2} - 1\right)
+    Q\!\left(1 - \frac{u}{\theta_3}\right) du.
+\end{equation}
+In particular, the residual vanishes identically whenever $\theta_3 \le \theta_2$ and is strictly positive on the active upper band $u \in (\theta_2, \theta_3)$ whenever $\theta_3 > \theta_2$.
+\end{proposition}
+
+\begin{remark}[Benchmark with Bui's original one-variable piece $\psi_{\mathrm{B}}$]\label{rem:bui-1var}
+Combining Proposition~\ref{prop:G23-error} with Bui's unmodified one-variable piece~\eqref{eq:bui-psi} (with linear $P_1, P_2, Q$ at $(\theta_1,\theta_2,\theta_3) = (\frac{3}{8}-\eps, \frac{1}{4}-\eps, \frac{3}{8}-2\eps)$ and the main term of~\cite[Section~10]{CM25}) yields the exact rational bound $\frac{15069}{39179} - o(1) = \frac{5}{13} + \frac{2}{509327} - o(1) \approx 0.38461931$ (and $0.38462437$ numerically for optimized smooth $P_1, P_2, Q$). Comparing exact linear choices, decoupling $(\ell, s)$ onto the active band $(\frac{1}{4}, \frac{3}{8})$ increases the gain over $\frac{5}{13}$ from $\frac{2}{509327} \approx 3.93\times 10^{-6}$ to $\frac{60}{2802371} \approx 2.14\times 10^{-5}$ (a factor of $5.45$); comparing smooth variational optima, it increases the gain from $8.99\times 10^{-6}$ to $2.33\times 10^{-5}$ (a factor of $2.59$).
+\end{remark}
+
+\begin{remark}[Numerical variational ceiling]\label{rem:variational}
+Discretizing $f \in C^\infty([\frac{1}{4},\frac{3}{8}])$ at $M_u = 80$ Gauss--Legendre nodes together with degree-$4$ polynomials $P_1, P_2$ gives a numerical variational proportion of $0.38463867$ (gain $+2.328\times 10^{-5}$ over $\frac{5}{13}$), while a $48$-node piecewise-linear finite-element discretization of $(P_1, P_2)$ (including an explicit breakpoint at the crossover $m_1 = p^{1/4}$, i.e., $x = \frac{2}{3}$) yields $0.38463869$ (gain $+2.331\times 10^{-5}$). Thus the rigorously proved rational bound~\eqref{eq:prop-4x4} already captures $95.5\%$ of the full variational optimum of the three-channel system $(M_1, \overline{\epsilon_\chi}M_2, \psi_{\mathrm{up}})$.
+\end{remark}
+
+\begin{remark}[Composite moduli: Durkan--Pearce-Crump~\cite{DPC26} vs.\ Qin--Wu~\cite{QW25}]\label{rem:composite}
+Because Proposition~\ref{prop:G23-error} relies solely on the strict asymmetry $\theta_1 > \theta_2$ with the longer variable in the $h$-slot of the quartic Kloosterman estimate, the same decoupled upper-band upgrade applies to any family of moduli where the KMN22 $(\frac{3}{8}, \frac{1}{4})$ bound holds (such as the admissible composite moduli with $P(q) \le q^{1/2}$ treated in Durkan and Pearce-Crump~\cite{DPC26}). By contrast, in Qin and Wu~\cite{QW25} (proportion $\frac{7}{19}$ for general $q$, now superseded by $\frac{3}{8}$ in~\cite{DPC26}), the asymmetry is reversed ($\theta_2 > \theta_1$), placing the longer variable in the $b$-slot of their averaged quartic Kloosterman sum so that transferring $s$ into the $h$-slot would violate $4\theta_1 < 1 - \gamma$ at $\gamma = 0$.
+\end{remark}
+
+\section{Setup and Reduction to Gram-Matrix Entries}\label{sec:setup}
+
+We present the proof for the set $\mathcal{C}_p^+$ of even primitive Dirichlet characters modulo $p$, of cardinality $\varphi^+(p) = \frac{p-3}{2}$; the case of odd primitive characters is identical upon replacing $\Gamma(\frac{s}{2}+\frac{1}{4})/\Gamma(\frac{1}{4})$ by $\Gamma(\frac{s}{2}+\frac{3}{4})/\Gamma(\frac{3}{4})$ and $\epsilon_\chi = \tau_\chi/\sqrt{p}$ by $-i\tau_\chi/\sqrt{p}$ (cf.~\cite{IS99,KMN22}). Throughout, $L := \log p$, $p$ is a large prime, $\eps > 0$ is arbitrarily small (fixed before $p \to \infty$), and $\eta \in (0, \frac{1}{100})$ is a small fixed parameter taken to $0^+$ after $p \to \infty$.
+
+Fix exponents
+\begin{equation}\label{eq:exponents}
+  \theta_1 \;=\; \frac{3}{8} - \eps,
+  \qquad
+  \theta_2 \;=\; \frac{1}{4} - \eps,
+  \qquad
+  \theta_3 \;=\; \frac{3}{8} - 2\eps,
+\end{equation}
+and set $y_j := p^{\theta_j}$ ($j = 1, 2, 3$). Note that $0 < \theta_2 < \theta_3 < \theta_1 < \frac{1}{2}$ and
+\begin{equation}\label{eq:polytope-check}
+  2\theta_1 + \theta_2 \;=\; 1 - 3\eps \;<\; 1,
+  \qquad
+  4\theta_1 + 6\theta_2 \;=\; 3 - 10\eps \;<\; 3,
+\end{equation}
+with the exact same strict inequalities holding when $\theta_1$ is replaced by $\theta_3$:
+\begin{equation}\label{eq:polytope-check-3}
+  2\theta_3 + \theta_2 \;=\; 1 - 5\eps \;<\; 1,
+  \qquad
+  4\theta_3 + 6\theta_2 \;=\; 3 - 14\eps \;<\; 3.
+\end{equation}
+
+Let $P_1, P_2$ be real polynomials satisfying $P_1(0) = P_2(0) = 0$, and let $f \in C^1([\theta_2, \theta_3])$ be a fixed real-valued function. Define the three channels
+\begin{align}
+  v_1(\chi) &\;:=\; \sum_{m \le y_1} \frac{\mu(m)\,P_1\!\bigl(\frac{\log(y_1/m)}{\log y_1}\bigr)\,\chi(m)}{\sqrt{m}}, \label{eq:def-v1} \\
+  v_2(\chi) &\;:=\; \overline{\epsilon_\chi} \sum_{m \le y_2} \frac{\mu(m)\,P_2\!\bigl(\frac{\log(y_2/m)}{\log y_2}\bigr)\,\overline{\chi}(m)}{\sqrt{m}}, \label{eq:def-v2} \\
+  v_3(\chi) &\;:=\; \psi_{\mathrm{up}}(\chi)
+  \;=\; \frac{1}{L} \sum_{\substack{p^{\theta_2+\eta} < \ell \le p^{\theta_3-\eta} \\ \ell \text{ prime}}}
+  \frac{(\log \ell)\,f\!\bigl(\frac{\log \ell}{L}\bigr)\,\overline{\chi}(\ell)}{\sqrt{\ell}}\,S_\ell(\chi), \label{eq:def-v3}
+\end{align}
+where for each prime $\ell \in (p^{\theta_2+\eta}, p^{\theta_3-\eta}]$ we write $y_\ell := y_3/\ell = p^{\theta_3 - u_\ell}$ ($u_\ell := \frac{\log \ell}{L}$) and
+\[
+  S_\ell(\chi) \;:=\; \sum_{s \le y_\ell} \frac{\mu(s)\,\chi(s)}{\sqrt{s}}\,g_\ell[s],
+  \qquad
+  g_\ell[s] \;:=\; \frac{\log(y_\ell/s)}{\log y_\ell}.
+\]
+Notice that for every prime $\ell$ in~\eqref{eq:def-v3}, we have $\eta \le \theta_3 - u_\ell \le \frac{1}{8}$ and $y_\ell \le p^{1/8} < p^{1/4} < \ell$, so every $s \le y_\ell$ is automatically coprime to $\ell$.
+
+For $\psi(\chi) = v_1(\chi) + v_2(\chi) + v_3(\chi)$, define the mollified first and second moments
+\[
+  \mS_1 \;:=\; \frac{1}{\varphi^+(p)} \sideset{}{^+}\sum_{\chi \bmod p} L(\tfrac{1}{2}, \chi)\,\psi(\chi),
+  \qquad
+  \mS_2 \;:=\; \frac{1}{\varphi^+(p)} \sideset{}{^+}\sum_{\chi \bmod p} \bigl|L(\tfrac{1}{2}, \chi)\,\psi(\chi)\bigr|^2.
+\]
+By Cauchy--Schwarz,
+\begin{equation}\label{eq:cs}
+  \frac{1}{\varphi^+(p)}
+  \sideset{}{^+}\sum_{\substack{\chi \bmod p \\ L(\frac{1}{2},\chi)\neq 0}} 1
+  \;\ge\;
+  \frac{|\mS_1|^2}{\mS_2}.
+\end{equation}
+Denoting $\langle F, G \rangle_L := \frac{1}{\varphi^+(p)} \sideset{}{^+}\sum_{\chi \bmod p} |L(\tfrac{1}{2},\chi)|^2 F(\chi)\overline{G(\chi)}$, we have $\mS_1 = b_1 + b_2 + b_3$ and $\mS_2 = \sum_{i,j=1}^3 \mG_{ij}$ with $\mG_{ij} := \langle v_i, v_j \rangle_L$ (all real up to $o(1)$). From~\cite{IS99,KMN22} we already know that for $\theta_1, \theta_2$ as in~\eqref{eq:exponents}:
+\begin{align}
+  b_1 &= P_1(1) + O(p^{-\delta}), &
+  b_2 &= P_2(1) + O(p^{-\delta}), \label{eq:known-b12} \\
+  \mG_{11} &= P_1(1)^2 + \frac{1}{\theta_1}\int_0^1 P_1'(x)^2\,dx + O(L^{-1}), &
+  \mG_{22} &= P_2(1)^2 + \frac{1}{\theta_2}\int_0^1 P_2'(x)^2\,dx + O(L^{-1}), \label{eq:known-G1122} \\
+  \mG_{12} &= P_1(1)\,P_2(1) + O(p^{-\delta}). \label{eq:known-G12}
+\end{align}
+It therefore remains to evaluate $b_3$, $\mG_{13}$, $\mG_{33}$, and $\mG_{23}$ asymptotically.
+
+\section{First Moment and Untwisted Bilinear Moments (\texorpdfstring{$b_3, \mG_{13}, \mG_{33}$}{b3, G13, G33})}\label{sec:untwisted}
+
+\subsection{Conductor-shifted Iwaniec--Sarnak bilinear form and off-diagonal control}
+We first record the exact conductor-shifted twisted second moment formula (cf.~\cite{IS99,Bui12}).
+
+\begin{lemma}[Off-diagonal control for prime modulus, cf.~{\cite[Lemma~3.5]{Bui12}}]\label{lem:bui-offdiag}
+Let $p$ be a large prime, let $W(x) = \frac{1}{2\pi i}\int_{(2)} \frac{\Gamma(s/2+1/4)^2}{\Gamma(1/4)^2} (\pi x)^{-s}\frac{ds}{s}$ be the standard weight in the approximate functional equation
+\begin{equation}\label{eq:afe-L2}
+  \bigl|L(\tfrac{1}{2}, \chi)\bigr|^2
+  \;=\;
+  2 \sum_{n_1, n_2 \ge 1} \frac{\chi(n_1)\,\overline{\chi}(n_2)}{\sqrt{n_1 n_2}}\,W\!\left(\frac{n_1 n_2}{p}\right),
+\end{equation}
+and for positive integers $h, k$ coprime to $p$ let
+\[
+  E_2(h, k) \;:=\; \sum_{\substack{n_1, n_2 \ge 1 \\ n_1 h \neq n_2 k \\ n_1 h \equiv \pm n_2 k \pmod p}}
+  \frac{1}{\sqrt{n_1 n_2}}\,W\!\left(\frac{n_1 n_2}{p}\right)
+\]
+be the normalized off-diagonal contribution (after dividing by $\varphi^+(p)$). Then for every $Y \ge 1$ and $\eps > 0$,
+\begin{equation}\label{eq:E2-bound}
+  \sum_{\substack{h, k \ge 1 \\ h k \le Y,\; (hk, p)=1}} \frac{E_2(h, k)}{\sqrt{h k}}
+  \;\ll_\eps\;
+  p^{\eps}\left(\frac{Y}{p}\right)^{1/2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $W(x) \ll_A (1+x)^{-A}$ for every $A > 0$, we may restrict $n_1 n_2 \le p^{1+\eps/2}$ up to $O(p^{-100})$. Write $a = n_1 h$ and $b = n_2 k$; then $a \neq b$, $a \equiv \pm b \pmod p$, and $ab = (n_1 n_2)(hk) \le Y p^{1+\eps/2}$. By symmetry between $a$ and $b$ (losing at most a factor of $2$), assume $a > b$; then $a \equiv \pm b \pmod p$ implies $a = m p \pm b \ge p/2$ for some integer $1 \le m \le Y p^{\eps/2}/b + 1$, and $b \le (Y p^{1+\eps/2})^{1/2}$. Using the divisor bound $\tau(n) \ll_\eps n^{\eps/8}$ to count factorizations $a = n_1 h$, $b = n_2 k$, we obtain
+\begin{align*}
+  \sum_{hk \le Y} \frac{E_2(h, k)}{\sqrt{hk}}
+  &\;\ll\;
+  \sum_{\substack{1 \le b < a \\ a b \le Y p^{1+\eps/2} \\ a \equiv \pm b \pmod p}}
+  \frac{\tau(a)\tau(b)}{\sqrt{ab}} \\
+  &\;\ll_\eps\;
+  p^{\eps/4} \sum_{1 \le b \le (Y p^{1+\eps/2})^{1/2}} \frac{1}{\sqrt{b}}
+  \sum_{1 \le m \le Y p^{\eps/2}/b + 1} \frac{1}{\sqrt{m p}} \\
+  &\;\ll_\eps\;
+  \frac{p^{\eps/4}}{\sqrt{p}}
+  \sum_{1 \le b \le (Y p^{1+\eps/2})^{1/2}} \frac{(Y p^{\eps/2}/b)^{1/2} + 1}{\sqrt{b}}
+  \;\ll_\eps\;
+  p^{\eps}\left(\frac{Y}{p}\right)^{1/2}. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[Conductor-shifted Iwaniec--Sarnak bilinear evaluation]\label{lem:IS-shifted}
+Let $0 < \beta \le \alpha < \frac{1}{2}$ and $C > 0$ be fixed real numbers bounded away from $0$, and let $P, g$ be polynomials with $P(0) = g(0) = 0$. Write $y_\alpha = p^\alpha$ and $y_\beta = p^\beta$. For $L = \log p$,
+\begin{equation}\label{eq:IS-shifted}
+\begin{split}
+  J(C;\alpha,\beta;P,g)
+  &\;:=\;
+  \sum_{\substack{da \le y_\alpha,\; db \le y_\beta \\ (a,b)=1}}
+  \frac{\mu(da)\,\mu(db)\,P[da]\,g[db]}{d a b}
+  \left(C L - \log(ab) + O(1)\right) \\
+  &\;=\;
+  P(1)\,g(1)
+  \;+\;
+  \frac{C}{\alpha\beta}\int_0^{\beta}
+    P'\!\left(1 - \frac{v}{\alpha}\right)
+    g'\!\left(1 - \frac{v}{\beta}\right) dv
+  \;+\; O_{\alpha,\beta,C}(L^{-1}),
+\end{split}
+\end{equation}
+where the implied constant depends continuously on $\alpha, \beta, C$ (hence is uniform whenever $\alpha, \beta, C$ remain in a compact subinterval of $(0, \infty)$).
+\end{lemma}
+
+\begin{proof}
+This is a direct specialization of the standard shifted-moment evaluation of Iwaniec--Sarnak~\cite{IS99} and Conrey~\cite{Con89} (see also~\cite[Section~2.3]{Bui12}): writing $P[m] = \frac{d}{da}\big|_{a=0} \cdots$ via Mellin inversion~\cite[(15)--(16)]{Bui12} for the shifted sum with conductor $p^C$ yields
+\[
+  J(C;\alpha,\beta;P,g)
+  \;=\;
+  \frac{1}{\alpha\beta} \int_0^{\beta}
+  \left.\frac{\partial^2}{\partial a\,\partial b}\right|_{a=b=0}
+  \left[(C + \alpha a + \beta b)\,
+    P\!\left(1 - \frac{v}{\alpha} + a\right)
+    g\!\left(1 - \frac{v}{\beta} + b\right)
+  \right] dv
+  \;+\; O(L^{-1}).
+\]
+Expanding the mixed partial derivative produces
+\[
+  \frac{C}{\alpha\beta}\int_0^{\beta} P'\!\left(1-\frac{v}{\alpha}\right) g'\!\left(1-\frac{v}{\beta}\right) dv
+  \;+\;
+  \int_0^{\beta} \left[
+    \frac{1}{\beta} P\!\left(1-\frac{v}{\alpha}\right) g'\!\left(1-\frac{v}{\beta}\right)
+    + \frac{1}{\alpha} P'\!\left(1-\frac{v}{\alpha}\right) g\!\left(1-\frac{v}{\beta}\right)
+  \right] dv.
+\]
+The bracketed integrand is the exact total derivative $-\frac{d}{dv}\bigl[P(1-v/\alpha)\,g(1-v/\beta)\bigr]$, whose integral over $[0,\beta]$ equals $P(1)g(1) - P(1-\beta/\alpha)g(0) = P(1)g(1)$ since $g(0) = 0$.
+\end{proof}
+
+\subsection{Evaluation of \texorpdfstring{$b_3$, $\mG_{13}$, and $\mG_{33}$}{b3, G13, and G33}}
+
+\begin{proposition}\label{prop:b3-G13-G33}
+With $\theta_1, \theta_2, \theta_3$ as in~\eqref{eq:exponents} and fixed $\eta \in (0, \frac{1}{100})$:
+\begin{align}
+  b_3 &\;=\; \int_{\theta_2+\eta}^{\theta_3-\eta} f(u)\,du \;+\; O_\eta(L^{-1}), \label{eq:b3-asy} \\
+  \mG_{13} &\;=\; \int_{\theta_2+\eta}^{\theta_3-\eta}
+    \left(P_1(1) + \frac{1-u}{\theta_3-u}\left[P_1(1) - P_1\!\left(1 - \frac{\theta_3-u}{\theta_1}\right)\right]\right)
+    f(u)\,du \;+\; O_\eta(L^{-1}), \label{eq:G13-asy} \\
+  \mG_{33} &\;=\; \int_{\theta_2+\eta}^{\theta_3-\eta} u\left(1 + \frac{1}{\theta_3-u}\right) f(u)^2\,du
+  \nonumber\\
+  &\qquad\;+\;
+  \int_{\theta_2+\eta}^{\theta_3-\eta}\int_{\theta_2+\eta}^{\theta_3-\eta}
+    \left(1 + \frac{1 - u_1 - u_2}{\max(\theta_3 - u_1,\,\theta_3 - u_2)}\right)
+    f(u_1)\,f(u_2)\,du_1\,du_2
+  \;+\; O_\eta(L^{-1}). \label{eq:G33-asy}
+\end{align}
+\end{proposition}
+
+\begin{proof}
+\emph{First moment $b_3$.} Insert the approximate functional equation $L(\tfrac{1}{2},\chi) = \sum_{n \ge 1} \frac{\chi(n)}{\sqrt{n}} W_1(n/\sqrt{p}) + \epsilon_\chi \sum_{n \ge 1} \frac{\overline{\chi}(n)}{\sqrt{n}} W_1(n/\sqrt{p})$ into $b_3 = \frac{1}{\varphi^+(p)}\sum^+ L(\tfrac{1}{2},\chi) v_3(\chi)$. By standard orthogonality (as in~\cite[Lemma~3.3]{Bui12}), the dual ($\epsilon_\chi$) sum and all off-diagonal terms ($ns \neq \ell$) contribute $O(p^{(\theta_3-1)/2+\eps}) = O(p^{-5/16+\eps})$. On the diagonal $ns = \ell$, because $\ell$ is prime and $s \le p^{\theta_3}/\ell < p^{1/8} < p^{1/4} < \ell$, the \emph{unique} solution is $s = 1$, $n = \ell$. Since $g_\ell[1] = 1$ and $W_1(\ell/\sqrt{p}) = 1 + O(p^{-1/16})$, we obtain
+\[
+  b_3
+  \;=\;
+  \frac{1}{L} \sum_{p^{\theta_2+\eta} < \ell \le p^{\theta_3-\eta}}
+  \frac{(\log \ell)\,f(\log \ell/L)}{\ell} + O(p^{-1/16})
+  \;=\;
+  \int_{\theta_2+\eta}^{\theta_3-\eta} f(u)\,du + O_\eta(L^{-1})
+\]
+by the prime number theorem and partial summation.
+
+\emph{Cross moment $\mG_{13}$.} Expanding~\eqref{eq:afe-L2} in $\mG_{13} = \langle v_1, v_3\rangle_L$, the character sum is $\frac{1}{\varphi^+(p)}\sum^+ \chi(n_1 m_1 \ell)\overline{\chi}(n_2 s) = \mathbf{1}_{n_1 m_1 \ell \equiv \pm n_2 s \pmod p} + O(p^{-1})$. Since the product of the mollifier variables satisfies $h k = (m_1 \ell) s \le y_1 y_3 \le p^{3/4}$, Lemma~\ref{lem:bui-offdiag} bounds the total off-diagonal contribution ($n_1 m_1 \ell \neq n_2 s$) directly by
+\[
+  \ll_\eps p^\eps\left(\frac{p^{3/4}}{p}\right)^{1/2} \;=\; O_\eps(p^{-1/8+\eps}),
+\]
+while the $O(p^{-1})$ principal-character error contributes $O(p^{(\theta_1+\theta_3-1)/2+\eps}) = O(p^{-1/8+\eps})$.
+On the diagonal $n_1 m_1 \ell = n_2 s$, because $\ell$ is prime and $s < \ell$, we must have $\ell \mid n_2$. Setting $n_2 = \ell n_2'$ yields $n_1 m_1 = n_2' s$ with $n_1 n_2' = n_1 n_2/\ell$, which reduces the weight $W(n_1 n_2 / p)$ to $W(n_1 n_2' / (p/\ell))$. Thus the effective conductor is $p/\ell = p^{1-u_\ell}$ ($1 - u_\ell \ge \frac{5}{8} > 0$). Applying Lemma~\ref{lem:IS-shifted} uniformly over $\ell \in (p^{\theta_2+\eta}, p^{\theta_3-\eta}]$ (where $\beta = \theta_3 - u_\ell \ge \eta$ and $\alpha = \theta_1 \ge \beta$, with $g_\ell'(t) \equiv 1$ and $g_\ell(1) = 1$) gives
+\[
+  J(1-u_\ell;\, \theta_1,\, \theta_3-u_\ell;\, P_1,\, \mathrm{id})
+  \;=\;
+  P_1(1) + \frac{1-u_\ell}{\theta_1(\theta_3-u_\ell)}
+  \int_0^{\theta_3-u_\ell} P_1'\!\left(1 - \frac{v}{\theta_1}\right) dv
+  \;+\; O_\eta(L^{-1}).
+\]
+Evaluating the integral explicitly as $\theta_1\bigl[P_1(1) - P_1(1 - (\theta_3-u_\ell)/\theta_1)\bigr]$ and summing $\frac{\log \ell}{L \ell} f(u_\ell)$ over $\ell \in (p^{\theta_2+\eta}, p^{\theta_3-\eta}]$ by the prime number theorem yields~\eqref{eq:G13-asy}.
+
+\emph{Self-variance $\mG_{33}$.} In $\mG_{33} = \langle v_3, v_3\rangle_L$, the character is $\chi(n_1 \ell_2 s_1)\overline{\chi}(n_2 \ell_1 s_2)$ with total mollifier product $(\ell_2 s_1)(\ell_1 s_2) = (\ell_1 s_1)(\ell_2 s_2) \le y_3^2 \le p^{3/4}$. Lemma~\ref{lem:bui-offdiag} again bounds all off-diagonal terms ($n_1 \ell_2 s_1 \neq n_2 \ell_1 s_2$) by $O_\eps(p^{-1/8+\eps})$. We split the diagonal $n_1 \ell_2 s_1 = n_2 \ell_1 s_2$ into two cases:
+\begin{itemize}[leftmargin=1.5em]
+\item \emph{Prime diagonal $\ell_1 = \ell_2 = \ell$:} Here $\ell$ cancels from $n_1 s_1 = n_2 s_2$, leaving the standard Iwaniec--Sarnak second moment of $S_\ell(\chi)$ (conductor $p$, length $p^{\theta_3 - u_\ell}$), which by Lemma~\ref{lem:IS-shifted} equals $1 + \frac{1}{\theta_3-u_\ell} + O_\eta(L^{-1})$. Multiplying by $\frac{(\log \ell)^2}{L^2 \ell} f(u_\ell)^2$ and summing over $\ell$ via PNT ($\sum_{\ell \le x} \frac{(\log \ell)^2}{\ell} = \frac{1}{2}(\log x)^2 + O(\log x)$, density $u\,du$) gives the first integral in~\eqref{eq:G33-asy}.
+\item \emph{Distinct primes $\ell_1 \neq \ell_2$:} Because $s_1, s_2 < p^{1/8} < p^{1/4} < \ell_1, \ell_2$, the primes $\ell_1, \ell_2$ divide neither $s_1$ nor $s_2$, so $n_1 \ell_2 s_1 = n_2 \ell_1 s_2$ forces $\ell_1 \mid n_1$ and $\ell_2 \mid n_2$. Setting $n_1 = \ell_1 n_1'$, $n_2 = \ell_2 n_2'$ yields $n_1' s_1 = n_2' s_2$ with effective conductor $p/(\ell_1 \ell_2) = p^{1-u_1-u_2}$ (strictly positive since $1 - u_1 - u_2 \ge 1 - \frac{3}{4} = \frac{1}{4}$). Applying Lemma~\ref{lem:IS-shifted} with $\alpha = \max(\theta_3-u_1, \theta_3-u_2)$, $\beta = \min(\theta_3-u_1, \theta_3-u_2)$, and $g_1' = g_2' \equiv 1$ gives
+\[
+  1 + \frac{1-u_1-u_2}{\alpha\beta}\cdot \beta + O_\eta(L^{-1})
+  \;=\;
+  1 + \frac{1-u_1-u_2}{\max(\theta_3-u_1, \theta_3-u_2)} + O_\eta(L^{-1}).
+\]
+Multiplying by $\frac{\log \ell_1 \log \ell_2}{L^2 \ell_1 \ell_2} f(u_1) f(u_2)$ and summing over $\ell_1 \neq \ell_2$ (the missing diagonal $\ell_1 = \ell_2$ has measure $O(p^{-1/4})$) gives the double integral in~\eqref{eq:G33-asy}. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Twisted Cross Moment \texorpdfstring{$\mG_{23}$}{G23}: Main Term and Kloosterman Error Term}\label{sec:twisted}
+
+We now evaluate $\mG_{23} = \langle v_2, v_3\rangle_L = \frac{1}{\varphi^+(p)} \sideset{}{^+}\sum_{\chi \bmod p} |L(\tfrac{1}{2},\chi)|^2\,\overline{v_2(\chi)}\,v_3(\chi)$ (taking real part). Substituting~\eqref{eq:afe-L2}, \eqref{eq:def-v2}, and~\eqref{eq:def-v3}, and averaging over $\chi \in \mathcal{C}_p^+$ via the Gauss-sum orthogonality identity~\cite[(17)]{MV00}
+\[
+  \frac{1}{\varphi^+(p)} \sideset{}{^+}\sum_{\chi \bmod p} \epsilon_\chi\,\chi(A)\,\overline{\chi}(B)
+  \;=\;
+  \frac{2}{\sqrt{p}}\operatorname{Re} e\!\left(\frac{B\overline{A}}{p}\right) + O(p^{-3/2})
+  \qquad ((AB, p)=1),
+\]
+we obtain (since the $O(p^{-3/2})$ error contributes $O(p^{(\theta_2+\theta_3)/2 - 1}) = O(p^{-11/16})$):
+\begin{equation}\label{eq:G23-expanded}
+\begin{split}
+  \mG_{23}
+  &\;=\;
+  \frac{4}{L\sqrt{p}}\operatorname{Re}
+  \sum_{n_1,n_2 \ge 1} \sum_{m_2 \le y_2}
+  \sum_{\substack{p^{\theta_2+\eta} < \ell \le p^{\theta_3-\eta} \\ \ell \text{ prime}}}
+  \sum_{s \le y_\ell}
+  \frac{\mu(m_2) P_2[m_2]\,(\log \ell) f(u_\ell)\,\mu(s) g_\ell[s]}{\sqrt{n_1 n_2 m_2 \ell s}} \\
+  &\qquad\qquad\times
+  W\!\left(\frac{n_1 n_2}{p}\right)
+  e\!\left(\frac{n_2 \ell\,\overline{n_1 m_2 s}}{p}\right)
+  \;+\; O(p^{-1/2}).
+\end{split}
+\end{equation}
+We split~\eqref{eq:G23-expanded} into the \emph{main-term locus} $n_1 m_2 s \mid \ell$ and the \emph{off-diagonal remainder} $n_1 m_2 s \nmid \ell$.
+
+\begin{proposition}[Main term of $\mG_{23}$]\label{prop:G23-main}
+The contribution of the terms with $n_1 m_2 s \mid \ell$ in~\eqref{eq:G23-expanded} equals
+\begin{equation}\label{eq:G23-main}
+  \mG_{23}^{\mathrm{main}}
+  \;=\;
+  2\,P_2(1)\int_{\theta_2+\eta}^{\theta_3-\eta} f(u)\,du \;+\; O_\eta(L^{-1}).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Since $\ell$ is prime, $n_1 m_2 s \mid \ell$ has only two possibilities: $n_1 m_2 s = 1$ or $n_1 m_2 s = \ell$.
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+\item \emph{Case $n_1 = m_2 = s = 1$:} Here $P_2[1] = P_2(1)$, $g_\ell[1] = 1$, and reversing character orthogonality gives
+\[
+  \frac{2 P_2(1)}{L\,\varphi^+(p)}
+  \sum_{\ell} \frac{(\log \ell)\,f(u_\ell)}{\sqrt{\ell}}
+  \sideset{}{^+}\sum_{\chi \bmod p} \epsilon_\chi\,\overline{\chi}(\ell)
+  \sum_{n_2 \ge 1} \frac{\overline{\chi}(n_2)}{\sqrt{n_2}}\,W\!\left(\frac{n_2}{p}\right).
+\]
+By the exact contour-shift identity of~\cite[Proposition~4.3 and Section~6.1]{Pra19} (which uses no averaging over $p$ and requires only $\theta_3 < \frac{1}{2}$),
+\[
+  \sum_{n_2 \ge 1} \frac{\overline{\chi}(n_2)}{\sqrt{n_2}}\,W\!\left(\frac{n_2}{p}\right)
+  \;=\;
+  L(\tfrac{1}{2}, \overline{\chi}) - \overline{\epsilon_\chi} \sum_{n \ge 1} \frac{\chi(n)}{\sqrt{n}}\,F(n),
+\]
+where $F(x) \ll_A (1+x)^{-A}$ (by choosing the even test polynomial $G(s)$ in $W$ to vanish to high order at the poles of $\Gamma(\frac{s}{2}+\frac{1}{4})\Gamma(-\frac{s}{2}+\frac{1}{4})$). The $F(n)$ piece contributes $O(L^{-1})$ (as in~\cite[Section~6.1, $M_2$]{Pra19}), while the $L(\tfrac{1}{2},\overline{\chi})$ piece yields via the first-moment evaluation $\frac{1}{\varphi^+(p)}\sum^+ \epsilon_\chi \overline{\chi}(\ell) L(\tfrac{1}{2},\overline{\chi}) = \frac{1}{\varphi^+(p)}\sum^+ \overline{\chi}(\ell) L(\tfrac{1}{2},\chi) = \frac{1}{\sqrt{\ell}} + O(p^{-1/4+\eps})$:
+\[
+  \frac{2 P_2(1)}{L} \sum_{p^{\theta_2+\eta} < \ell \le p^{\theta_3-\eta}} \frac{(\log \ell)\,f(u_\ell)}{\ell} + O(L^{-1})
+  \;=\;
+  2 P_2(1)\int_{\theta_2+\eta}^{\theta_3-\eta} f(u)\,du + O_\eta(L^{-1}).
+\]
+\item \emph{Case $n_1 m_2 s = \ell$:} There are three subcases: $(n_1, m_2, s) = (1, 1, \ell)$, $(1, \ell, 1)$, or $(\ell, 1, 1)$.
+  \begin{itemize}[leftmargin=1.5em]
+  \item Subcase $s = \ell$ ($N_1$): \textbf{Empty}, since $s \le p^{3/8}/\ell < p^{1/8} < p^{1/4} < \ell$.
+  \item Subcase $m_2 = \ell$ ($N_2$, the Matom\"aki--\v{C}ech term): \textbf{Empty}, since $m_2 \le p^{\theta_2} < p^{\theta_2+\eta} < \ell$.
+  \item Subcase $n_1 = \ell$ ($N_3$): Reversing orthogonality gives
+  \[
+    \frac{2 P_2(1)}{L\,\varphi^+(p)} \sum_\ell \frac{(\log \ell)\,f(u_\ell)}{\ell}
+    \sideset{}{^+}\sum_{\chi \bmod p} \epsilon_\chi \sum_{n_2 \ge 1} \frac{\overline{\chi}(n_2)}{\sqrt{n_2}}\,W\!\left(\frac{\ell n_2}{p}\right).
+  \]
+  By~\cite[Proposition~4.3 with $T = \ell$]{Pra19}, $\sum_{n_2} \frac{\overline{\chi}(n_2)}{\sqrt{n_2}} W(\frac{\ell n_2}{p}) = L(\tfrac{1}{2},\overline{\chi}) - \overline{\epsilon_\chi} \sum_{n \ge 1} \frac{\chi(n)}{\sqrt{n}} F(n/\ell)$. Averaging over $\chi \in \mathcal{C}_p^+$, the first term yields $1 + O(p^{-1/4+\eps})$, while in the second term only $n = 1$ survives (for $n > 1$, $n \not\equiv \pm 1 \pmod p$ up to negligible tail $n > \ell^{11/10} \ll p^{1/2}$ by rapid decay of $F$), yielding $-F(1/\ell) + O(p^{-1/4+\eps})$. Shifting the line of integration in $F(1/\ell) = \frac{1}{2\pi i}\int_{(1)} \frac{\Gamma(s/2+1/4)\Gamma(-s/2+1/4)}{\Gamma(1/4)^2}\frac{G(s)}{s}\,\ell^s\,ds$ to $\operatorname{Re}(s) = -\frac{1}{2}+\delta$ crosses only the simple pole at $s = 0$ (since $G(\pm\frac{1}{2}) = 0$) with residue $1$, giving $F(1/\ell) = 1 + O_\delta(\ell^{-1/2+\delta})$. The leading constants $1 - 1 = 0$ cancel, and summing the remainder $O_\delta(\ell^{-1/2+\delta})$ against $\frac{\log \ell}{L \ell}$ over $\ell > p^{1/4}$ gives $\ll_\delta p^{-1/8+\delta} = O(L^{-1})$. \qedhere
+  \end{itemize}
+\end{enumerate}
+\end{proof}
+
+\begin{proposition}[Off-diagonal error term of $\mG_{23}$ for fixed prime $p$]\label{prop:G23-error}
+Under~\eqref{eq:exponents} (so $2\theta_3 + \theta_2 < 1$ and $4\theta_3 + 6\theta_2 < 3$), the off-diagonal terms ($n_1 m_2 s \nmid \ell$) in~\eqref{eq:G23-expanded} contribute $O_{\eps,\eta}(p^{-\delta})$ for $\delta = \eps/4 > 0$.
+\end{proposition}
+
+\begin{proof}
+Applying a smooth dyadic partition of unity to $n_1 \sim N_1$, $n_2 \sim N_2$ ($N_1, N_2 \ge 1$, $N_1 N_2 \le p^{1+\eps/10}$), $m_2 \sim M_2 \le y_2$, $\ell \sim L_3$, $s \sim S_3$ ($L_3 S_3 \le y_3 = p^{\theta_3}$, $p^{\theta_2+\eta} < L_3 \le p^{\theta_3-\eta}$), it suffices to show $\mB_{23}(N_1, N_2, M_2, L_3, S_3) \ll_{\eps,\eta} p^{-\eps/4}$ for every such dyadic box, where
+\[
+  \mB_{23}
+  \;:=\;
+  \frac{1}{(p N_1 N_2 M_2 L_3 S_3)^{1/2}}
+  \sum_{\substack{n_1 \sim N_1,\; n_2 \sim N_2 \\ m_2 \sim M_2,\; \ell \sim L_3,\; s \sim S_3 \\ n_1 m_2 s \nmid \ell}}
+  \beta_{m_2}\,\gamma_{\ell, s}\,f(n_1, n_2)\,
+  e\!\left(\frac{n_2 \ell\,\overline{n_1 m_2 s}}{p}\right),
+\]
+with smooth $f(n_1, n_2) = W(n_1 n_2/p) f_1(n_1/N_1) f_2(n_2/N_2)$ and bounded coefficients $|\beta_{m_2}| \le 1$, $|\gamma_{\ell, s}| \ll_\eta 1$ (supported on $\ell s \le y_3$ and primes $\ell$). Set $X := N_1 / N_2$ and threshold $X_0 := p^{\theta_3 + 2\eps}$. We distinguish two complementary regimes for $X$, adapting~\cite[Section~4]{KMN22}.
+
+\emph{Regime 1: $X \le X_0 = p^{\theta_3 + 2\eps}$ (Poisson summation in $n_2$).}
+Applying Poisson summation modulo $p$ in the smooth variable $n_2 \sim N_2$, the zero frequency vanishes since $(\ell, p) = 1$, and the nonzero dual frequencies $1 \le |k| \le p^{1+\eps/10}/N_2$ enforce the congruence
+\[
+  k n_1 m_2 s + \ell \;\equiv\; 0 \pmod p.
+\]
+Because $n_1 m_2 s \nmid \ell$, we have $k n_1 m_2 s + \ell \neq 0$, so $k n_1 m_2 s + \ell = r_0 p$ for a nonzero integer $r_0$. Since $\ell \le p^{\theta_3} < p/2$, we have $|r_0 p - \ell| \ge p/2$ for every $r_0 \neq 0$. Thus $r_0 \neq 0$ can occur only if $|k| n_1 m_2 s \ge p/2$, i.e., $N_1 M_2 S_3 / N_2 \gg p^{-\eps/10}$, in which case $|r_0| \ll p^{\eps/10} N_1 M_2 S_3 / N_2$. For each fixed $\ell \sim L_3$ and $r_0 \neq 0$, the nonzero integer $r_0 p - \ell$ has $O_\eps(p^{\eps/20})$ factorizations as $k n_1 m_2 s$. Multiplying by the Poisson factor $N_2$ and the normalizing factor $(p N_1 N_2 M_2 L_3 S_3)^{-1/2}$ yields
+\begin{equation}\label{eq:B23-L41}
+  \mB_{23}
+  \;\ll_{\eps,\eta}\;
+  p^{\eps/5} \left(\frac{N_1 M_2 L_3 S_3}{p N_2}\right)^{1/2} + p^{-\eps}
+  \;=\;
+  p^{\eps/5} \left(\frac{M_2 L_3 S_3\, X}{p}\right)^{1/2} + p^{-\eps}.
+\end{equation}
+For $X \le X_0 = p^{\theta_3 + 2\eps}$, we have $M_2 L_3 S_3 X / p \le p^{\theta_2 + 2\theta_3 + 2\eps - 1} = p^{-3\eps}$ by~\eqref{eq:polytope-check-3}, so $\mB_{23} \ll_{\eps,\eta} p^{-\eps}$.
+
+\emph{Regime 2: $X > X_0 = p^{\theta_3 + 2\eps}$ (Poisson summation in $n_1$ and quartic Kloosterman bound).}
+First observe that because $N_2 \ge 1$ and $X = N_1 / N_2 > X_0 = p^{\theta_3 + 2\eps}$, we immediately have
+\[
+  N_1 \;=\; X N_2 \;\ge\; X \;>\; p^{\theta_3 + 2\eps} \;>\; L_3.
+\]
+Hence \emph{no} integer $n_1 \sim N_1$ can divide $\ell \sim L_3$, so the exclusion $n_1 m_2 s \nmid \ell$ is automatically vacuous in Regime~2. Moreover, $N_2^2 = N_1 N_2 / X < p^{1+\eps/10 - \theta_3 - 2\eps} < p^{1 - \theta_3}$, so $N_2 < p^{(1-\theta_3)/2} = p^{5/16+\eps} < p$ and $(n_2 \ell, p) = 1$ holds automatically.
+
+Applying Poisson summation modulo $p$ in the smooth variable $n_1 \sim N_1$ gives
+\begin{align*}
+  \mB_{23}
+  &\;=\;
+  \frac{1}{(p N_1 N_2 M_2 L_3 S_3)^{1/2}} \frac{N_1}{p}
+  \sum_{|k| \le p^{1+\eps/10}/N_1} \sum_{n_2 \sim N_2} \sum_{m_2 \sim M_2} \sum_{\ell \sim L_3,\; s \sim S_3}
+  \beta_{m_2}\,\gamma_{\ell, s}\,\hat{f}(n_2, k) \\
+  &\qquad\qquad\times
+  S(k n_2 \ell \overline{s},\, \overline{m_2};\, p) + O(p^{-10}).
+\end{align*}
+The zero frequency $k = 0$ has $S(0, \overline{m_2}; p) = -1$ and contributes trivially
+\[
+  \ll \frac{(N_1 N_2 M_2 L_3 S_3)^{1/2}}{p^{3/2}}
+  \;\le\; p^{\frac{1+\theta_2+\theta_3}{2} - \frac{3}{2} + \eps}
+  \;=\; p^{-\frac{11}{16} + \eps}.
+\]
+For $k \neq 0$, define for each $h \in \F_p$ the aggregated weight
+\[
+  \alpha(h) \;:=\; \sum_{\substack{1 \le |k| \le K,\; n_2 \sim N_2 \\ \ell \sim L_3,\; s \sim S_3 \\ k n_2 \ell \overline{s} \equiv h \pmod p}}
+  \gamma_{\ell, s}\,\hat{f}(n_2, k),
+  \qquad K := \frac{p^{1+\eps/10}}{N_1}.
+\]
+Notice that the coupled support condition $\ell s \le y_3$ sits harmlessly inside $\alpha(h)$ with no need for Mellin separation of $\ell$ and $s$. By H\"older's inequality with exponents $(\frac{4}{3}, 4)$ and the fact that $|\alpha(h)| \ll_\eta \nu(h) := \#\{(k, n_2, \ell, s) : k n_2 \ell \overline{s} \equiv h \pmod p\}$ is a nonnegative integer count (so $\nu(h)^{4/3} \le \nu(h)^2$),
+\begin{equation}\label{eq:B23-holder}
+\begin{split}
+  &\left|\sum_{h \bmod p} \alpha(h) \sum_{m_2 \sim M_2} \beta_{m_2}\,S(h, \overline{m_2}; p)\right| \\
+  &\qquad\ll_\eta\;
+  \left(\sum_{h \bmod p} \nu(h)^2\right)^{3/4}
+  \left(\sum_{m_2^{(1)},\dots,m_2^{(4)} \sim M_2}
+    \left|\sum_{h \bmod p} \prod_{j=1}^4 S(h, \overline{m_2^{(j)}}; p)\right|
+  \right)^{1/4}.
+\end{split}
+\end{equation}
+We bound $\sum_h \nu(h)^2$ by Burgess's trick:
+\begin{align*}
+  \sum_{h \bmod p} \nu(h)^2
+  \;\le\;
+  \#\bigl\{&1 \le |k|, |k'| \le K,\; n_2, n_2' \sim N_2,\; \ell, \ell' \sim L_3,\; s, s' \sim S_3 : \\
+           &k n_2 \ell s' \equiv k' n_2' \ell' s \pmod p\bigr\}.
+\end{align*}
+In Regime~2, $X = N_1/N_2 > p^{\theta_3 + 2\eps}$, so every product satisfies
+\[
+  |k n_2 \ell s'| \;\le\; \frac{p^{1+\eps/10} N_2}{N_1}\,L_3 S_3 \;=\; \frac{p^{1+\eps/10} L_3 S_3}{X} \;<\; p^{1 - 19\eps/10} \;<\; \frac{p}{2}.
+\]
+Hence the congruence modulo $p$ forces exact equality of nonzero integers $k n_2 \ell s' = k' n_2' \ell' s$, which by the divisor bound $\tau_4(n) \ll_\eps n^{\eps/20}$ has at most $O_\eps(p^{\eps/10} K N_2 L_3 S_3) = O_\eps(p^{\eps/5} p N_2 L_3 S_3 / N_1)$ solutions.
+
+For the fourth moment in~\eqref{eq:B23-holder}, the $O(M_2^2)$ tuples $(m_2^{(1)},\dots,m_2^{(4)})$ in which no entry is distinct from the other three are bounded by Weil's bound ($O(p^3)$ each), while all remaining $O(M_2^4)$ tuples satisfy $\sum_{h \bmod p} \prod_{j=1}^4 S(h, \overline{m_2^{(j)}}; p) \ll p^{5/2}$ by Fouvry, Kowalski, and Michel~\cite[Proposition~3.2]{FKM14}. Combining these bounds in~\eqref{eq:B23-holder} and multiplying by $\frac{N_1}{p(p N_1 N_2 M_2 L_3 S_3)^{1/2}}$ gives
+\begin{equation}\label{eq:B23-L44}
+  \mB_{23}
+  \;\ll_{\eps,\eta}\;
+  p^{\eps/4} \left(\frac{L_3 S_3}{X}\right)^{1/4}
+  \;+\;
+  p^{\eps/4} \left(\frac{(L_3 S_3)^2 M_2^4}{X^2 p}\right)^{1/8}
+  \;+\; p^{-1/2}.
+\end{equation}
+Since $X > X_0 = p^{\theta_3 + 2\eps}$ and $L_3 S_3 \le p^{\theta_3}$, the first term in~\eqref{eq:B23-L44} is at most $p^{\eps/4 - \eps/2} = p^{-\eps/4}$, and the second term satisfies
+\[
+  \frac{(L_3 S_3)^2 M_2^4}{X^2 p}
+  \;\le\;
+  \frac{p^{2\theta_3 + 4\theta_2}}{p^{2\theta_3 + 4\eps + 1}}
+  \;=\;
+  p^{4\theta_2 - 1 - 4\eps}
+  \;=\;
+  p^{-8\eps},
+\]
+contributing at most $p^{\eps/4 - \eps} = p^{-3\eps/4}$. Taking $\delta = \eps/4$ completes the proof.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:main}, Proposition~\ref{prop:orthogonality}, and Exact Gram Matrices}\label{sec:proofs}
+
+\subsection{Proof of Proposition~\ref{prop:orthogonality}}
+For Bui's one-variable piece $\psi_{\mathrm{B}}(\chi)$ with length $p^{\theta_3}$ ($\theta_3 \le \theta_1 < \frac{1}{2}$), we have from~\cite[Theorems~2.1--2.2]{Bui12} and the expected twisted cross moment~\cite[(10.3)]{CM25} (equivalently~\cite[Lemma~3.4]{Pra19} with the Matom\"aki--\v{C}ech correction extended to $\min(\theta_2,\theta_3)$):
+\begin{align*}
+  b_3[Q] &= \frac{\theta_3}{2} Q_1(1), \\
+  \mG_{13}[x, Q] &= -\frac{\theta_3}{2} Q_1(1) + \theta_3 \int_0^1 \left(1 - \frac{\theta_3(1-x)}{\theta_1}\right) Q(x)\,dx + \frac{\theta_3}{2\theta_1} Q_1(1) \\
+                 &= \frac{\theta_3}{2}\left(1 + \frac{1}{\theta_1}\right) Q_1(1) - \frac{\theta_3^2}{\theta_1}\int_0^1 (1-x) Q(x)\,dx, \\
+  \mG_{23}[x, Q] &= \frac{3\theta_3}{2} Q_1(1) - \int_0^{\min(\theta_2,\theta_3)} \left(1 - \frac{u}{\theta_2}\right) Q\!\left(1 - \frac{u}{\theta_3}\right) du.
+\end{align*}
+Writing $\int_0^{\min(\theta_2,\theta_3)} = \int_0^{\theta_3} - \int_{\min(\theta_2,\theta_3)}^{\theta_3}$ and substituting $u = \theta_3(1-x)$ in $\int_0^{\theta_3}$ yields
+\[
+  \mG_{23}[x, Q]
+  \;=\;
+  \frac{\theta_3}{2} Q_1(1)
+  + \frac{\theta_3^2}{\theta_2}\int_0^1 (1-x) Q(x)\,dx
+  + \int_{\min(\theta_2,\theta_3)}^{\theta_3} \left(1 - \frac{u}{\theta_2}\right) Q\!\left(1 - \frac{u}{\theta_3}\right) du.
+\]
+Multiplying $\mG_{13}[x,Q]$ by $c_1 = \frac{\theta_1}{1+\theta_1+\theta_2}$ and $\mG_{23}[x,Q]$ by $c_2 = \frac{\theta_2}{1+\theta_1+\theta_2}$, the $\int_0^1 (1-x)Q(x)\,dx$ coefficients cancel identically ($-\frac{c_1\theta_3^2}{\theta_1} + \frac{c_2\theta_3^2}{\theta_2} = 0$) and the $Q_1(1)$ coefficients sum identically to $\frac{\theta_3}{2} Q_1(1) = b_3[Q]$. Subtracting from $b_3[Q]$ gives~\eqref{eq:ortho-identity}. \qed
+
+\subsection{Exact active-band residual and proof of Theorem~\ref{thm:main}}
+Letting $\eps \to 0^+$ and $\eta \to 0^+$ after $p \to \infty$ (so $\theta_1 = \theta_3 = \frac{3}{8}$ and $\theta_2 = \frac{1}{4}$), Propositions~\ref{prop:b3-G13-G33}, \ref{prop:G23-main}, and~\ref{prop:G23-error} give the asymptotic Gram matrix $\mG$ and linear functional $\mathbf{b}$ for $(v_1, v_2, v_3)$. For the KMN22 optimal linear weights $P_1(x) = \frac{3}{13} x$, $P_2(x) = \frac{2}{13} x$, the residual density of $\psi_{\mathrm{up}}$ at $u \in (\frac{1}{4}, \frac{3}{8})$ simplifies to
+\[
+  1 - \frac{3}{13}\left(1 + \frac{1-u}{3/8}\right) - \frac{2}{13}\cdot 2
+  \;=\;
+  \frac{8\,(u - \frac{1}{4})}{13}
+  \;>\; 0,
+\]
+which vanishes smoothly at $u = \frac{1}{4}$ and is strictly positive throughout $(\frac{1}{4}, \frac{3}{8})$.
+
+\emph{Proof of Theorem~\ref{thm:main}(i) ($3\times 3$ exact rational bound).}
+Take $P_1(x) = c_1 x$, $P_2(x) = c_2 x$, and the quadratic bell profile $f(u) = c_3 (u - \frac{1}{4})(\frac{3}{8} - u)$ on $[\frac{1}{4}, \frac{3}{8}]$. Because the factor $(\frac{3}{8} - u)$ cancels the denominator $\frac{3}{8} - u$ in both the diagonal integrand $u(1 + \frac{1}{3/8-u}) f(u)^2$ and the off-diagonal integrand $2\mathbf{1}_{u_1 < u_2}(1 + \frac{1-u_1-u_2}{3/8-u_1})f(u_1)f(u_2)$, direct polynomial integration gives the exact rational entries:
+\begin{align*}
+  b_3 &= \int_{1/4}^{3/8} (u-\tfrac{1}{4})(\tfrac{3}{8}-u)\,du \;=\; \frac{1}{3072}, \\
+  \mG_{13} &= \int_{1/4}^{3/8} \left(1 + \frac{8}{3}(1-u)\right)(u-\tfrac{1}{4})(\tfrac{3}{8}-u)\,du \;=\; \frac{17}{18432},
+  \qquad \mG_{23} \;=\; 2 b_3 \;=\; \frac{1}{1536}, \\
+  \mG_{33}^{\mathrm{diag}} &= \int_{1/4}^{3/8} u\left(\frac{11}{8} - u\right)(u-\tfrac{1}{4})^2(\tfrac{3}{8}-u)\,du \;=\; \frac{109}{15728640}, \\
+  \mG_{33}^{\mathrm{off}} &= 2\int_{1/4}^{3/8}\!\int_{u_1}^{3/8} \left(\frac{11}{8}-2u_1-u_2\right)(u_1-\tfrac{1}{4})(u_2-\tfrac{1}{4})(\tfrac{3}{8}-u_2)\,du_2\,du_1 \;=\; \frac{31}{47185920},
+\end{align*}
+so $\mG_{33} = \mG_{33}^{\mathrm{diag}} + \mG_{33}^{\mathrm{off}} = \frac{179}{23592960}$. Together with $\mG_{11} = \frac{11}{3}$, $\mG_{22} = 5$, $\mG_{12} = 1$, we obtain
+\[
+  \mG \;=\;
+  \begin{pmatrix}
+    \frac{11}{3} & 1 & \frac{17}{18432} \\[4pt]
+    1 & 5 & \frac{1}{1536} \\[4pt]
+    \frac{17}{18432} & \frac{1}{1536} & \frac{179}{23592960}
+  \end{pmatrix},
+  \qquad
+  \mathbf{b} \;=\; \begin{pmatrix} 1 \\ 1 \\ \frac{1}{3072} \end{pmatrix}.
+\]
+Its leading principal minors are $\frac{11}{3} > 0$, $\frac{52}{3} > 0$, and $\det(\mG) = \frac{215567}{1698693120} > 0$. Solving $\mG\mathbf{c} = \mathbf{b}$ yields
+\begin{align*}
+  \mathbf{c} &\;=\; \left(\frac{49662}{215567},\;\frac{33133}{215567},\;\frac{368640}{215567}\right), \\
+  \frac{(\mathbf{b}^\top \mathbf{c})^2}{\mathbf{c}^\top \mG \mathbf{c}}
+  &\;=\; \mathbf{b}^\top \mathbf{c}
+  \;=\; \frac{82915}{215567}
+  \;=\; \frac{5}{13} + \frac{60}{2802371}
+  \;\approx\; 0.384636795,
+\end{align*}
+proving~\eqref{eq:prop-3x3}.
+
+\emph{Proof of Theorem~\ref{thm:main}(ii) ($4\times 4$ exact rational bound).}
+Enriching $P_1(x) = c_{1,1} x + c_{1,2} x^2$ (keeping $P_2(x) = c_2 x$ and $f(u) = c_3 (u-\frac{1}{4})(\frac{3}{8}-u)$) appends the basis vector $x^2$ to channel~1, with $\langle x, x^2\rangle_{11} = 1 + \frac{8}{3}\int_0^1 2x\,dx = \frac{11}{3}$, $\langle x^2, x^2\rangle_{11} = 1 + \frac{8}{3}\int_0^1 4x^2\,dx = \frac{41}{9}$, $\langle x^2, v_2\rangle = 1$, and
+\[
+  \langle x^2, v_3\rangle
+  \;=\;
+  \int_{1/4}^{3/8}\left(1 + \frac{1-u}{3/8-u}\left[1 - \left(\frac{8u}{3}\right)^2\right]\right)(u-\tfrac{1}{4})(\tfrac{3}{8}-u)\,du
+  \;=\; \frac{49}{34560}.
+\]
+The resulting $4\times 4$ rational Gram matrix
+\[
+  \mG_4 \;=\;
+  \begin{pmatrix}
+    \frac{11}{3} & \frac{11}{3} & 1 & \frac{17}{18432} \\[4pt]
+    \frac{11}{3} & \frac{41}{9} & 1 & \frac{49}{34560} \\[4pt]
+    1 & 1 & 5 & \frac{1}{1536} \\[4pt]
+    \frac{17}{18432} & \frac{49}{34560} & \frac{1}{1536} & \frac{179}{23592960}
+  \end{pmatrix},
+  \qquad
+  \mathbf{b}_4 \;=\; \begin{pmatrix} 1 \\ 1 \\ 1 \\ \frac{1}{3072} \end{pmatrix},
+\]
+has leading principal minors $\frac{11}{3}$, $\frac{88}{27}$, $\frac{416}{27}$, and $\det(\mG_4) = \frac{6223013}{57330892800} > 0$. Solving $\mG_4 \mathbf{c}_4 = \mathbf{b}_4$ gives
+\[
+  \mathbf{c}_4 \;=\; \left(\frac{1439718}{6223013},\; -\frac{6165}{6223013},\; \frac{956452}{6223013},\; \frac{11059200}{6223013}\right),
+\]
+and therefore
+\[
+  \mathbf{b}_4^\top \mathbf{c}_4
+  \;=\; \frac{2393605}{6223013}
+  \;=\; \frac{5}{13} + \frac{1800}{80899169}
+  \;\approx\; 0.384637635,
+\]
+establishing~\eqref{eq:prop-4x4}. \qed
+
+\begin{remark}[Details for Remark~\ref{rem:bui-1var} and limitations of higher moments / $\Lambda_k$ towers]\label{rem:limits}
+For Remark~\ref{rem:bui-1var}, inserting $P_1(x)=c_1 x$, $P_2(x)=c_2 x$, $Q(x)=c_3 x$ into~\cite[Theorems~2.1--2.2]{Bui12} and the expected twisted cross moment~\cite[Section~10]{CM25} at $(\frac{3}{8}, \frac{1}{4}, \frac{3}{8})$ yields
+\[
+  \mG_{\mathrm{Bui}} \;=\;
+  \begin{pmatrix}
+    \frac{11}{3} & 1 & \frac{9}{32} \\[4pt]
+    1 & 5 & \frac{53}{288} \\[4pt]
+    \frac{9}{32} & \frac{53}{288} & \frac{99}{1024}
+  \end{pmatrix},
+  \qquad
+  \mathbf{b}_{\mathrm{Bui}} \;=\; \begin{pmatrix} 1 \\ 1 \\ \frac{3}{32} \end{pmatrix},
+  \qquad
+  \mathbf{b}_{\mathrm{Bui}}^\top \mG_{\mathrm{Bui}}^{-1} \mathbf{b}_{\mathrm{Bui}}
+  \;=\; \frac{15069}{39179}
+  \;=\; \frac{5}{13} + \frac{2}{509327}.
+\]
+Two further natural generalizations were also checked:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item \emph{Higher $2k$-th Kloosterman moments in~\eqref{eq:B23-holder}:} Replacing H\"older $(\frac{4}{3}, 4)$ by $(\frac{2k}{2k-1}, 2k)$ ($k \ge 2$) under optimal square-root cancellation for $2k$-fold Kloosterman sums yields $2\theta_1 + \theta_2 < 1$ and $4(k-1)\theta_1 + (4k-2)\theta_2 < 2k-1$, whose corner is $\theta_1 = \frac{2k-1}{4k}$, $\theta_2 = \frac{1}{2k}$, giving $\frac{\theta_1+\theta_2}{1+\theta_1+\theta_2} = \frac{2k+1}{6k+1}$ ($\frac{5}{13}, \frac{7}{19}, \frac{9}{25}, \dots$). Thus $2k = 4$ is strictly optimal.
+\item \emph{Higher-order von Mangoldt channels $\Lambda_k = \mu * \log^k$ ($k \ge 2$):} Appending $\psi_{\mathrm{B}}^{(k)}$ ($k = 2, 3, 4, 5$) on $rs \le p^{3/8}$ satisfies~\eqref{eq:polytope-check-3}, but finite-$p$ character tests up to $p = 32{,}003$ show rapid saturation ($k=2$ adds $\approx 10\%$ of the $k=1$ gain, and $k \ge 3$ adds $< 1\%$), owing to the decay $\theta_3^k / k!$ of the simplex volume and the cancellation of proper divisors $d \mid r$ with $d \le p^{1/4}$ against $M_2$.
+\end{enumerate}
+\end{remark}
+
+\section{Computational Verification and Lean~4 Certification}\label{sec:verification}
+
+All algebraic identities, rational Gram matrices, variational optimizations, and error-term exponent checks have been independently verified by two machine-checked artifacts accompanying this paper:
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Python verification (\texttt{scripts/verify\_upper\_band\_nonvanishing.py}):}
+  \begin{enumerate}[label=(\arabic*),leftmargin=1.5em]
+  \item Exact symbolic integration via SymPy certifying every rational entry, Sylvester minor, determinant, optimal weight vector, and proportion in Table~\ref{tab:comparison}, together with Proposition~\ref{prop:orthogonality}.
+  \item Both numerical variational checks of Remark~\ref{rem:variational}: $80$-node Gauss--Legendre optimization with degree-$4$ $P_1, P_2$ ($0.38463867$) and $48$-node piecewise-linear FEM optimization with crossover breakpoint at $x = \frac{2}{3}$ ($0.38463869$).
+  \item Direct sanity check against the exact character sum over all $393{,}215$ even primitive characters modulo the smooth prime $p = 786{,}433 = 3\cdot 2^{18}+1$ via FFT: the untwisted entries $\mG_{13}, \mG_{33}$ and $\mG_{12}$ match the finite-$p$ arithmetic model within $0.5\%$, while $\mG_{23}$ sits $5.5\%$ below $2 b_3$ due to $O((\log p)^{-1})$ finite-$p$ effects, with an empirical three-piece gain of $+2.4\times 10^{-6}$. We also evaluate the finite-$p$ untwisted arithmetic model (holding the twisted main terms at $\mG_{12}=1$ and $\mG_{23}=2 b_3$) up to $p = 10^{13}+37$: due to the negative additive constant $2\gamma - \log\pi + \frac{\Gamma'}{\Gamma}(\frac{1}{4})$ in the twisted second moment, the finite-$p$ residual changes sign near $p \approx 10^{10}$ (dipping from $+2.74\times 10^{-6}$ at $10^6$ to $+0.16\times 10^{-6}$ at $10^{10}$) before rising in the asymptotic positive regime to $+1.30\times 10^{-6}$ at $10^{12}+39$ and $+2.04\times 10^{-6}$ at $10^{13}+37$. (Finite-$p$ numerics serve only as sanity checks and do not decide asymptotic behavior.)
+  \end{enumerate}
+\item \textbf{Lean~4 certification (\texttt{lean/UpperBandNonvanishing.lean}):} Formally proves over $\Q$ (zero \texttt{sorry}, zero warnings, standard axioms \texttt{[propext, Classical.choice, Quot.sound]} only): Sylvester positive-definiteness and exact linear solves $\mG\mathbf{c}=\mathbf{b}$ for all three rational bounds ($\frac{15069}{39179}$, $\frac{82915}{215567}$, $\frac{2393605}{6223013} > \frac{5}{13}$), the algebraic cancellation of Proposition~\ref{prop:orthogonality}, the strict positivity of $\frac{8(u-1/4)}{13}$ on $(\frac{1}{4},\frac{3}{8})$, the KMN22 polytope admissibility and Regime-2 vacuity $X_0 > \theta_3$ and $(1-\theta_3)/2 < 1$ of Proposition~\ref{prop:G23-error}, and the strict optimality of $k=2$ among $2k$-th moments ($\frac{2k+1}{6k+1} < \frac{5}{13}$ for all $k \ge 3$).
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\caption{Comparison of unconditional non-vanishing proportions for primitive Dirichlet $L$-functions modulo a large prime $p$.}\label{tab:comparison}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Result / Mollifier & Lengths $(\theta_1,\theta_2,\theta_3)$ & Exact rational & Decimal \\
+\midrule
+Iwaniec--Sarnak~\cite{IS99} (1-piece) & $(\frac{1}{2}, -, -)$ & $\frac{1}{3}$ & $0.33333333$ \\
+Bui~\cite{Bui12} (2-piece untwisted, all $q$) & $(\frac{1}{2}, -, \frac{1}{2})$ & --- & $0.3411\phantom{0000}$ \\
+Khan--Ngo~\cite{KN16} (symmetric twisted) & $(\frac{3}{10}, \frac{3}{10}, -)$ & $\frac{3}{8}$ & $0.37500000$ \\
+Khan--Mili\'cevi\'c--Ngo~\cite{KMN22} (unbalanced) & $(\frac{3}{8}, \frac{1}{4}, -)$ & $\frac{5}{13}$ & $0.38461538$ \\
+\midrule
+Remark~\ref{rem:bui-1var}: 1-var Bui $\psi_{\mathrm{B}}$ (linear) & $(\frac{3}{8}, \frac{1}{4}, \frac{3}{8})$ & $\frac{15069}{39179}$ & $0.38461931$ \\
+Remark~\ref{rem:bui-1var}: 1-var Bui $\psi_{\mathrm{B}}$ (smooth opt., num.) & $(\frac{3}{8}, \frac{1}{4}, \frac{3}{8})$ & --- & $0.38462437$ \\
+\textbf{Theorem~\ref{thm:main}(i): $\psi_{\mathrm{up}}$, linear $P_1, P_2$} & $(\frac{3}{8}, \frac{1}{4}, \frac{3}{8})$ & $\mathbf{\frac{82915}{215567}}$ & $\mathbf{0.38463680}$ \\
+\textbf{Theorem~\ref{thm:main}(ii): $\psi_{\mathrm{up}}$, quadratic $P_1$} & $(\frac{3}{8}, \frac{1}{4}, \frac{3}{8})$ & $\mathbf{\frac{2393605}{6223013}}$ & $\mathbf{0.38463763}$ \\
+Remark~\ref{rem:variational}: $\psi_{\mathrm{up}}$, variational ceiling (num.) & $(\frac{3}{8}, \frac{1}{4}, \frac{3}{8})$ & --- & $0.38463869$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Arz26b}
+L.~Arzeno,
+\emph{Hecke-separated double spectral large sieve for prime-twisted Kloosterman fractions and the twisted second moment of Dirichlet $L$-functions up to $q^{1081/2112}$},
+Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25540632}{doi:10.5281/zenodo.25540632}.
+
+\bibitem{BM92}
+R.~Balasubramanian and V.~K.~Murty,
+\emph{Zeros of Dirichlet $L$-functions},
+Ann.\ Sci.\ \'Ecole Norm.\ Sup.\ (4) \textbf{25} (1992), no.~5, 567--615.
+
+\bibitem{Bui12}
+H.~M.~Bui,
+\emph{Non-vanishing of Dirichlet $L$-functions at the central point},
+Int.\ J.\ Number Theory \textbf{8} (2012), no.~8, 1855--1881, \texttt{arXiv:1006.0930}.
+
+\bibitem{BPRZ20}
+H.~M.~Bui, K.~Pratt, N.~Robles, and A.~Zaharescu,
+\emph{Breaking the $\frac{1}{2}$-barrier for the twisted second moment of Dirichlet $L$-functions},
+Adv.\ Math.\ \textbf{370} (2020), 107175, \texttt{arXiv:1808.10803}.
+
+\bibitem{CM25}
+M.~\v{C}ech and K.~Matom\"aki,
+\emph{On optimality of mollifiers},
+preprint (2025), \texttt{arXiv:2501.12526v3}.
+
+\bibitem{Con89}
+J.~B.~Conrey,
+\emph{More than two fifths of the zeros of the Riemann zeta function are on the critical line},
+J.\ Reine Angew.\ Math.\ \textbf{399} (1989), 1--26.
+
+\bibitem{DPC26}
+B.~Durkan and A.~Pearce-Crump,
+\emph{Central non-vanishing of Dirichlet $L$-functions},
+preprint (2026), \texttt{arXiv:2609.06167}.
+
+\bibitem{FKM14}
+\'E.~Fouvry, E.~Kowalski, and Ph.~Michel,
+\emph{Algebraic trace functions over the primes},
+Duke Math.\ J.\ \textbf{163} (2014), no.~9, 1683--1736.
+
+\bibitem{IS99}
+H.~Iwaniec and P.~Sarnak,
+\emph{Dirichlet $L$-functions at the central point},
+in \emph{Number Theory in Progress}, Vol.~2 (Zakopane-Ko\'scielisko, 1997), de Gruyter, Berlin, 1999, 941--952.
+
+\bibitem{KN16}
+R.~Khan and H.~T.~Ngo,
+\emph{Nonvanishing of Dirichlet $L$-functions},
+Algebra Number Theory \textbf{10} (2016), no.~10, 2081--2091.
+
+\bibitem{KMN22}
+R.~Khan, D.~Mili\'cevi\'c, and H.~T.~Ngo,
+\emph{Nonvanishing of Dirichlet $L$-functions, II},
+Math.\ Z.\ \textbf{300} (2022), no.~2, 1603--1613, \texttt{arXiv:1911.10268}.
+
+\bibitem{MV00}
+Ph.~Michel and J.~VanderKam,
+\emph{Non-vanishing of high derivatives of Dirichlet $L$-functions at the central point},
+J.\ Number Theory \textbf{81} (2000), no.~1, 130--148.
+
+\bibitem{Pra19}
+K.~Pratt,
+\emph{Average non-vanishing of Dirichlet $L$-functions at the central point},
+Algebra Number Theory \textbf{13} (2019), no.~1, 227--249, \texttt{arXiv:1804.01445v2} (with erratum notice citing K.~Matom\"aki and M.~\v{C}ech).
+
+\bibitem{QW25}
+X.~Qin and X.~Wu,
+\emph{Non-vanishing of Dirichlet $L$-functions at the central point},
+preprint (2025), \texttt{arXiv:2504.11916}.
+
+\end{thebibliography}
+
+\end{document}
